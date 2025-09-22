@@ -1,170 +1,145 @@
 import React, { useState } from 'react'
-import { useTradingContext } from '../contexts/TradingContext'
-import { X, MoreHorizontal, TrendingUp, TrendingDown } from 'lucide-react'
+import { X, TrendingUp, TrendingDown } from 'lucide-react'
 
-const PositionList = () => {
-  const { positions, orders } = useTradingContext()
+const PositionList = ({ positions, orders, marketType }) => {
   const [activeTab, setActiveTab] = useState('positions')
 
-  const TabButton = ({ id, label, count }) => (
-    <button
-      onClick={() => setActiveTab(id)}
-      className={`px-3 py-2 text-sm transition-colors ${
-        activeTab === id
-          ? 'text-text-primary border-b-2 border-primary'
-          : 'text-text-secondary hover:text-text-primary'
-      }`}
-    >
-      {label} {count > 0 && <span className="ml-1">({count})</span>}
-    </button>
-  )
-
-  const PositionRow = ({ position }) => {
-    const unrealizedPnl = Math.random() * 200 - 100 // Mock P&L calculation
-    const pnlPercentage = (unrealizedPnl / position.margin) * 100
-
-    return (
-      <div className="flex items-center justify-between py-2 px-3 hover:bg-bg transition-colors">
-        <div className="flex items-center space-x-3">
-          <div className="flex flex-col">
-            <span className="text-sm font-medium text-text-primary">{position.symbol}</span>
-            <div className="flex items-center space-x-2">
-              <span className={`text-xs px-1 rounded ${
-                position.side === 'buy' 
-                  ? 'bg-green/20 text-green' 
-                  : 'bg-red/20 text-red'
-              }`}>
-                {position.side === 'buy' ? 'Long' : 'Short'}
-              </span>
-              <span className="text-xs text-text-secondary">{position.leverage}x</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-4 text-xs">
-          <div className="text-center">
-            <div className="text-text-secondary">Size</div>
-            <div className="text-text-primary font-mono">{position.size}</div>
-          </div>
-          <div className="text-center">
-            <div className="text-text-secondary">Entry</div>
-            <div className="text-text-primary font-mono">${position.entryPrice.toLocaleString()}</div>
-          </div>
-          <div className="text-center">
-            <div className="text-text-secondary">P&L</div>
-            <div className={`font-mono ${unrealizedPnl >= 0 ? 'text-green' : 'text-red'}`}>
-              {unrealizedPnl >= 0 ? '+' : ''}${unrealizedPnl.toFixed(2)}
-              <div className="text-xs">({pnlPercentage.toFixed(1)}%)</div>
-            </div>
-          </div>
-          <button className="p-1 hover:bg-surface rounded">
-            <X className="w-4 h-4 text-text-secondary hover:text-red" />
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  const OrderRow = ({ order }) => {
-    return (
-      <div className="flex items-center justify-between py-2 px-3 hover:bg-bg transition-colors">
-        <div className="flex items-center space-x-3">
-          <div className="flex flex-col">
-            <span className="text-sm font-medium text-text-primary">{order.symbol}</span>
-            <div className="flex items-center space-x-2">
-              <span className={`text-xs px-1 rounded ${
-                order.side === 'buy' 
-                  ? 'bg-green/20 text-green' 
-                  : 'bg-red/20 text-red'
-              }`}>
-                {order.side}
-              </span>
-              <span className="text-xs text-text-secondary">{order.orderType}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-4 text-xs">
-          <div className="text-center">
-            <div className="text-text-secondary">Quantity</div>
-            <div className="text-text-primary font-mono">{order.quantity}</div>
-          </div>
-          <div className="text-center">
-            <div className="text-text-secondary">Price</div>
-            <div className="text-text-primary font-mono">
-              {order.price ? `$${order.price.toLocaleString()}` : 'Market'}
-            </div>
-          </div>
-          <div className="text-center">
-            <div className="text-text-secondary">Status</div>
-            <div className={`font-medium ${
-              order.status === 'filled' ? 'text-green' : 
-              order.status === 'pending' ? 'text-yellow-500' : 'text-text-primary'
-            }`}>
-              {order.status}
-            </div>
-          </div>
-          <button className="p-1 hover:bg-surface rounded">
-            <X className="w-4 h-4 text-text-secondary hover:text-red" />
-          </button>
-        </div>
-      </div>
-    )
+  const formatPnL = (pnl) => {
+    const sign = pnl >= 0 ? '+' : ''
+    const color = pnl >= 0 ? 'text-green' : 'text-red'
+    return <span className={color}>{sign}${pnl.toFixed(2)}</span>
   }
 
   return (
-    <div className="h-full bg-surface flex flex-col">
-      {/* Tabs */}
-      <div className="border-b border-bg">
-        <div className="flex space-x-6 px-4">
-          <TabButton id="positions" label="Positions" count={positions.length} />
-          <TabButton id="orders" label="Orders" count={orders.length} />
-          <TabButton id="history" label="History" count={0} />
+    <div className="trading-card p-4 h-96">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex bg-surface rounded-md p-1">
+          <button 
+            onClick={() => setActiveTab('positions')}
+            className={`px-3 py-1 text-sm rounded transition-colors ${
+              activeTab === 'positions' ? 'bg-primary text-white' : 'text-text-secondary hover:text-text-primary'
+            }`}
+          >
+            Positions
+          </button>
+          <button 
+            onClick={() => setActiveTab('orders')}
+            className={`px-3 py-1 text-sm rounded transition-colors ${
+              activeTab === 'orders' ? 'bg-primary text-white' : 'text-text-secondary hover:text-text-primary'
+            }`}
+          >
+            Orders
+          </button>
         </div>
       </div>
 
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto">
-        {activeTab === 'positions' && (
-          <div>
+      <div className="h-full overflow-y-auto">
+        {activeTab === 'positions' ? (
+          <div className="space-y-2">
             {positions.length === 0 ? (
-              <div className="p-8 text-center">
-                <div className="text-text-secondary mb-2">No positions</div>
-                <div className="text-sm text-text-secondary">
-                  Place a trade to see your positions here
-                </div>
+              <div className="text-center text-text-secondary py-8">
+                <TrendingUp size={32} className="mx-auto mb-2 opacity-50" />
+                <p>No open positions</p>
               </div>
             ) : (
               positions.map((position) => (
-                <PositionRow key={position.id} position={position} />
+                <div key={position.id} className="p-3 bg-surface rounded border border-surface hover:border-primary/30 transition-colors">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center space-x-2">
+                      <span className="font-medium text-sm">{position.symbol}</span>
+                      <span className={`text-xs px-2 py-1 rounded ${
+                        position.side === 'buy' ? 'bg-green/20 text-green' : 'bg-red/20 text-red'
+                      }`}>
+                        {position.side === 'buy' ? 'Long' : 'Short'}
+                      </span>
+                    </div>
+                    <button className="text-text-secondary hover:text-red transition-colors">
+                      <X size={14} />
+                    </button>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <span className="text-text-secondary">Size:</span>
+                      <span className="font-mono ml-1">{position.size}</span>
+                    </div>
+                    <div>
+                      <span className="text-text-secondary">Entry:</span>
+                      <span className="font-mono ml-1">${position.entryPrice.toFixed(2)}</span>
+                    </div>
+                    <div>
+                      <span className="text-text-secondary">Current:</span>
+                      <span className="font-mono ml-1">${position.currentPrice.toFixed(2)}</span>
+                    </div>
+                    <div>
+                      <span className="text-text-secondary">PnL:</span>
+                      <span className="font-mono ml-1">{formatPnL(position.pnl)}</span>
+                    </div>
+                    {position.leverage > 1 && (
+                      <>
+                        <div>
+                          <span className="text-text-secondary">Leverage:</span>
+                          <span className="font-mono ml-1">{position.leverage}x</span>
+                        </div>
+                        <div>
+                          <span className="text-text-secondary">Margin:</span>
+                          <span className="font-mono ml-1">${position.margin.toFixed(2)}</span>
+                        </div>
+                      </>
+                    )}
+                    {position.liquidationPrice && (
+                      <div className="col-span-2">
+                        <span className="text-text-secondary">Liquidation:</span>
+                        <span className="font-mono ml-1 text-red">${position.liquidationPrice.toFixed(2)}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
               ))
             )}
           </div>
-        )}
-
-        {activeTab === 'orders' && (
-          <div>
+        ) : (
+          <div className="space-y-2">
             {orders.length === 0 ? (
-              <div className="p-8 text-center">
-                <div className="text-text-secondary mb-2">No orders</div>
-                <div className="text-sm text-text-secondary">
-                  Place an order to see it here
-                </div>
+              <div className="text-center text-text-secondary py-8">
+                <TrendingDown size={32} className="mx-auto mb-2 opacity-50" />
+                <p>No open orders</p>
               </div>
             ) : (
-              orders.map((order) => (
-                <OrderRow key={order.id} order={order} />
+              orders.filter(order => order.status === 'open').map((order) => (
+                <div key={order.id} className="p-3 bg-surface rounded border border-surface hover:border-primary/30 transition-colors">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center space-x-2">
+                      <span className="font-medium text-sm">{order.symbol}</span>
+                      <span className={`text-xs px-2 py-1 rounded ${
+                        order.side === 'buy' ? 'bg-green/20 text-green' : 'bg-red/20 text-red'
+                      }`}>
+                        {order.side}
+                      </span>
+                      <span className="text-xs text-text-secondary">{order.type}</span>
+                    </div>
+                    <button className="text-text-secondary hover:text-red transition-colors">
+                      <X size={14} />
+                    </button>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <span className="text-text-secondary">Quantity:</span>
+                      <span className="font-mono ml-1">{order.quantity}</span>
+                    </div>
+                    <div>
+                      <span className="text-text-secondary">Price:</span>
+                      <span className="font-mono ml-1">${order.price.toFixed(2)}</span>
+                    </div>
+                    <div className="col-span-2">
+                      <span className="text-text-secondary">Status:</span>
+                      <span className="ml-1 text-yellow-500">{order.status}</span>
+                    </div>
+                  </div>
+                </div>
               ))
             )}
-          </div>
-        )}
-
-        {activeTab === 'history' && (
-          <div className="p-8 text-center">
-            <div className="text-text-secondary mb-2">No trading history</div>
-            <div className="text-sm text-text-secondary">
-              Your completed trades will appear here
-            </div>
           </div>
         )}
       </div>
